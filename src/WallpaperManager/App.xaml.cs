@@ -54,11 +54,17 @@ public partial class App : Application
         _window = new MainWindow { DataContext = _viewModel };
         _window.Closing += OnMainWindowClosing;
 
+        // Rede de segurança: mesmo se o processo for encerrado por outro caminho, devolve as cores originais
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => _viewModel.Colors.Shutdown();
+
         // Ícone perto do relógio. Se não for possível criá-lo, o app NÃO pode ficar invisível: sem ícone, ele se
         // comporta como um programa comum (a janela aparece e fechar a janela encerra o app).
         try
         {
-            TrayIcon tray = new(() => new TrayMenuState(_viewModel.Slideshows.AnyRunning, _viewModel.Settings.StartWithWindows));
+            TrayIcon tray = new(() => new TrayMenuState(_viewModel.Slideshows.AnyRunning, _viewModel.Settings.StartWithWindows,
+                _viewModel.Colors.PresetNames.ToList()));
+            tray.ColorPresetRequested += (_, name) => _viewModel.Colors.LoadPreset(name);
+            tray.ResetColorsRequested += (_, _) => _viewModel.Colors.ResetAll();
             tray.OpenRequested += (_, _) => ShowMainWindow();
             tray.StopAllRequested += (_, _) => _viewModel.Slideshows.StopAll();
             tray.ToggleStartWithWindowsRequested += (_, _) => _viewModel.Settings.StartWithWindows = !_viewModel.Settings.StartWithWindows;
@@ -153,6 +159,7 @@ public partial class App : Application
         }
 
         _exiting = true;
+        _viewModel?.Colors.Shutdown();
         _tray?.Dispose();
         _tray = null;
         Shutdown();
@@ -160,6 +167,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _viewModel?.Colors.Shutdown();
         _tray?.Dispose();
         _singleInstance?.Dispose();
         base.OnExit(e);

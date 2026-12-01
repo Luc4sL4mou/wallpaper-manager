@@ -7,7 +7,7 @@ using WallpaperManager.Services;
 namespace WallpaperManager.Views;
 
 /// <summary>O que o menu do ícone precisa saber na hora de abrir (consultado a cada abertura).</summary>
-public sealed record TrayMenuState(bool AnySlideshowRunning, bool StartWithWindows);
+public sealed record TrayMenuState(bool AnySlideshowRunning, bool StartWithWindows, IReadOnlyList<string> ColorPresets);
 
 /// <summary>
 /// Ícone do app perto do relógio (área de notificação), com menu. Feito direto com a API do Windows
@@ -19,9 +19,10 @@ public sealed class TrayIcon : IDisposable
     private const uint NimAdd = 0, NimModify = 1, NimDelete = 2;
     private const uint NifMessage = 0x1, NifIcon = 0x2, NifTip = 0x4, NifInfo = 0x10;
     private const int WmLButtonUp = 0x0202, WmLButtonDblClk = 0x0203, WmRButtonUp = 0x0205;
-    private const uint MfString = 0x0, MfSeparator = 0x800, MfChecked = 0x8;
+    private const uint MfString = 0x0, MfSeparator = 0x800, MfChecked = 0x8, MfPopup = 0x10;
     private const uint TpmRightButton = 0x2, TpmReturnCmd = 0x100;
-    private const int CmdOpen = 1, CmdStopAll = 2, CmdAutostart = 3, CmdExit = 4;
+    private const int CmdOpen = 1, CmdStopAll = 2, CmdAutostart = 3, CmdExit = 4, CmdResetColors = 5;
+    private const int CmdFirstPreset = 100; // um comando por perfil de cor: 100, 101...
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NotifyIconData
@@ -95,6 +96,10 @@ public sealed class TrayIcon : IDisposable
 
     public event EventHandler? ExitRequested;
 
+    public event EventHandler<string>? ColorPresetRequested;
+
+    public event EventHandler? ResetColorsRequested;
+
     private NotifyIconData NewData(uint flags) => new()
     {
         Size = Marshal.SizeOf<NotifyIconData>(),
@@ -167,6 +172,20 @@ public sealed class TrayIcon : IDisposable
             }
 
             AppendMenu(menu, MfSeparator, UIntPtr.Zero, null);
+            if (state.ColorPresets.Count > 0)
+            {
+                IntPtr presets = CreatePopupMenu(); // destruído junto com o menu principal
+                for (int i = 0; i < state.ColorPresets.Count; i++)
+                {
+                    // "&" sozinho viraria atalho de teclado no menu
+                    AppendMenu(presets, MfString, (UIntPtr)(uint)(CmdFirstPreset + i), state.ColorPresets[i].Replace("&", "&&"));
+                }
+
+                AppendMenu(menu, MfPopup, (UIntPtr)(ulong)presets.ToInt64(), "Perfis de cor");
+            }
+
+            AppendMenu(menu, MfString, (UIntPtr)CmdResetColors, "Redefinir cores de todos os monitores");
+            AppendMenu(menu, MfSeparator, UIntPtr.Zero, null);
             AppendMenu(menu, MfString | (state.StartWithWindows ? MfChecked : 0), (UIntPtr)CmdAutostart, "Iniciar com o Windows");
             AppendMenu(menu, MfSeparator, UIntPtr.Zero, null);
             AppendMenu(menu, MfString, (UIntPtr)CmdExit, "Sair");
@@ -183,6 +202,8 @@ public sealed class TrayIcon : IDisposable
                 case CmdStopAll: StopAllRequested?.Invoke(this, EventArgs.Empty); break;
                 case CmdAutostart: ToggleStartWithWindowsRequested?.Invoke(this, EventArgs.Empty); break;
                 case CmdExit: ExitRequested?.Invoke(this, EventArgs.Empty); break;
+                case CmdResetColors: ResetColorsRequested?.Invoke(this, EventArgs.Empty); break;
+                case >= CmdFirstPreset: ColorPresetRequested?.Invoke(this, state.ColorPresets[command - CmdFirstPreset]); break;
             }
         }
         finally

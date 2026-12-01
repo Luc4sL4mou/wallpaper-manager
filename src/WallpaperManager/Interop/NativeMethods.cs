@@ -62,6 +62,30 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool EnumDisplayDevices(string? lpDevice, uint iDevNum, ref DISPLAY_DEVICE lpDisplayDevice, uint dwFlags);
 
+    /// <summary>
+    /// A Gamma Ramp: 3 tabelas de 256 entradas (vermelho, verde, azul), cada uma com
+    /// valores de 0 a 65535. Entrada i = "que brilho sai quando o sinal de entrada vale i".
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RAMP
+    {
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 256)] public ushort[] Red;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 256)] public ushort[] Green;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 256)] public ushort[] Blue;
+    }
+
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+    public static extern IntPtr CreateDC(string? lpszDriver, string lpszDevice, string? lpszOutput, IntPtr lpInitData);
+
+    [DllImport("gdi32.dll")]
+    public static extern bool DeleteDC(IntPtr hdc);
+
+    [DllImport("gdi32.dll")]
+    public static extern bool SetDeviceGammaRamp(IntPtr hdc, ref RAMP lpRamp);
+
+    [DllImport("gdi32.dll")]
+    public static extern bool GetDeviceGammaRamp(IntPtr hdc, ref RAMP lpRamp);
+
     [DllImport("shcore.dll")]
     public static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
 }

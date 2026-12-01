@@ -68,6 +68,12 @@ public sealed class AppSettings
     /// <summary>Duração da transição, em segundos.</summary>
     public double TransitionSeconds { get; set; } = 0.6;
 
+    /// <summary>Ajustes de cor por monitor (só os alterados); a chave é o ID do dispositivo.</summary>
+    public Dictionary<string, ColorSettings> Colors { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Perfis de cor salvos ("Jogo", "Leitura", "Noite"...).</summary>
+    public List<ColorPreset> ColorPresets { get; set; } = new();
+
     /// <summary>Último papel aplicado por monitor; a chave é o ID do dispositivo.</summary>
     public Dictionary<string, LastWallpaper> LastWallpapers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 

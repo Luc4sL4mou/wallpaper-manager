@@ -2,6 +2,7 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:views="clr-namespace:WallpaperManager.Views"
                  xmlns:converters="clr-namespace:WallpaperManager.Views.Converters"
                  Title="Wallpaper Manager"
                  Icon="pack://application:,,,/Assets/app.ico"
@@ -179,6 +180,57 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Mapa dos monitores, usado nas abas Monitores e Cor e brilho -->
+        <DataTemplate x:Key="MonitorMapTemplate">
+            <ui:Card Padding="16,20">
+                <Viewbox MaxHeight="260" Stretch="Uniform" StretchDirection="DownOnly">
+                    <ListBox ItemsSource="{Binding Monitors}"
+                             SelectedItem="{Binding SelectedMonitor}"
+                             Width="{Binding MapWidth}" Height="{Binding MapHeight}"
+                             ItemContainerStyle="{StaticResource MonitorTileStyle}">
+                        <!-- Template mínimo: sem borda nem barras de rolagem -->
+                        <ListBox.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <ItemsPresenter />
+                            </ControlTemplate>
+                        </ListBox.Template>
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <!-- Miniatura do papel atual, preenchendo o bloco como o modo Preencher faz na tela -->
+                                    <Border CornerRadius="7">
+                                        <Border.Background>
+                                            <ImageBrush Stretch="UniformToFill"
+                                                        ImageSource="{Binding CurrentWallpaperPath, Converter={StaticResource Thumbnail}}" />
+                                        </Border.Background>
+                                    </Border>
+                                    <!-- Etiqueta escura por cima, legível sobre qualquer imagem -->
+                                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly" Margin="8">
+                                        <Border Background="#B0000000" CornerRadius="8" Padding="14,6">
+                                            <StackPanel>
+                                                <TextBlock HorizontalAlignment="Center" FontSize="30" FontWeight="SemiBold"
+                                                           Foreground="White" Text="{Binding Number}" />
+                                                <TextBlock HorizontalAlignment="Center" FontSize="12"
+                                                           Foreground="White" Text="{Binding Info.ResolutionText}" />
+                                                <TextBlock HorizontalAlignment="Center" FontSize="11" Margin="0,2,0,0"
+                                                           Foreground="White" Text="★ Principal"
+                                                           Visibility="{Binding Info.IsPrimary, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Viewbox>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Viewbox>
+            </ui:Card>
+        </DataTemplate>
     </Window.Resources>
 
     <Grid>
@@ -224,59 +276,16 @@
                         <ui:Button Margin="0,0,8,0" Content="Restaurar todos" Icon="{ui:SymbolIcon ArrowCounterclockwise24}"
                                    ToolTip="Reaplica o último papel que este app aplicou em cada monitor"
                                    Command="{Binding RestoreAllCommand}" />
+                        <ui:Button Margin="0,0,8,0" Content="Identificar" Icon="{ui:SymbolIcon NumberSymbol24}"
+                                   ToolTip="Mostra o número de cada monitor na própria tela" Click="Identify_Click" />
                         <ui:Button Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}"
                                    Command="{Binding RefreshCommand}" />
                     </StackPanel>
                 </Grid>
 
                 <!-- Mapa dos monitores, na posição real -->
-                <ui:Card Margin="0,20,0,0" Padding="16,20">
-                    <Viewbox MaxHeight="260" Stretch="Uniform" StretchDirection="DownOnly">
-                        <ListBox ItemsSource="{Binding Monitors}"
-                                 SelectedItem="{Binding SelectedMonitor}"
-                                 Width="{Binding MapWidth}" Height="{Binding MapHeight}"
-                                 ItemContainerStyle="{StaticResource MonitorTileStyle}">
-                            <!-- Template mínimo: sem borda nem barras de rolagem -->
-                            <ListBox.Template>
-                                <ControlTemplate TargetType="ListBox">
-                                    <ItemsPresenter />
-                                </ControlTemplate>
-                            </ListBox.Template>
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <Canvas />
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid>
-                                        <!-- Miniatura do papel atual, preenchendo o bloco como o modo Preencher faz na tela -->
-                                        <Border CornerRadius="7">
-                                            <Border.Background>
-                                                <ImageBrush Stretch="UniformToFill"
-                                                            ImageSource="{Binding CurrentWallpaperPath, Converter={StaticResource Thumbnail}}" />
-                                            </Border.Background>
-                                        </Border>
-                                        <!-- Etiqueta escura por cima, legível sobre qualquer imagem -->
-                                        <Viewbox Stretch="Uniform" StretchDirection="DownOnly" Margin="8">
-                                            <Border Background="#B0000000" CornerRadius="8" Padding="14,6">
-                                                <StackPanel>
-                                                    <TextBlock HorizontalAlignment="Center" FontSize="30" FontWeight="SemiBold"
-                                                               Foreground="White" Text="{Binding Number}" />
-                                                    <TextBlock HorizontalAlignment="Center" FontSize="12"
-                                                               Foreground="White" Text="{Binding Info.ResolutionText}" />
-                                                    <TextBlock HorizontalAlignment="Center" FontSize="11" Margin="0,2,0,0"
-                                                               Foreground="White" Text="★ Principal"
-                                                               Visibility="{Binding Info.IsPrimary, Converter={StaticResource BoolToVisibility}}" />
-                                                </StackPanel>
-                                            </Border>
-                                        </Viewbox>
-                                    </Grid>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </Viewbox>
-                </ui:Card>
+                <ContentControl Margin="0,20,0,0" Content="{Binding}" ContentTemplate="{StaticResource MonitorMapTemplate}"
+                                Focusable="False" />
 
                 <!-- Detalhes do monitor selecionado: ações à esquerda, informações técnicas à direita -->
                 <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
@@ -1019,6 +1028,36 @@
                               Text="{Binding LocalFolder.SelectedItemInfo}"
                               ToolTip="{Binding LocalFolder.SelectedItemInfo}" />
             </Grid>
+        </TabItem>
+
+        <TabItem>
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="Color24" FontSize="16" Margin="0,0,8,0" />
+                    <TextBlock Text="Cor e brilho" />
+                </StackPanel>
+            </TabItem.Header>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="36,8,36,28">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <ui:TextBlock FontTypography="Title" Text="Cor e brilho" />
+                            <ui:TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                                          Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                          Text="Clique em um monitor para ajustar cor, brilho e contraste somente dele." />
+                        </StackPanel>
+                        <ui:Button Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Top" Content="Identificar"
+                                   Icon="{ui:SymbolIcon NumberSymbol24}" Click="Identify_Click" />
+                    </Grid>
+                    <ContentControl Margin="0,20,0,12" Content="{Binding}" ContentTemplate="{StaticResource MonitorMapTemplate}"
+                                    Focusable="False" />
+                    <views:ColorView DataContext="{Binding Colors}" />
+                </StackPanel>
+            </ScrollViewer>
         </TabItem>
 
         <TabItem>

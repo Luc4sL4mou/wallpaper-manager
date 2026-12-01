@@ -43,6 +43,9 @@ public sealed class SettingsService
                 loaded.LastWallpapers ?? new Dictionary<string, LastWallpaper>(), StringComparer.OrdinalIgnoreCase);
             loaded.Slideshows = new Dictionary<string, MonitorSlideshowSettings>(
                 loaded.Slideshows ?? new Dictionary<string, MonitorSlideshowSettings>(), StringComparer.OrdinalIgnoreCase);
+            loaded.Colors = new Dictionary<string, ColorSettings>(
+                loaded.Colors ?? new Dictionary<string, ColorSettings>(), StringComparer.OrdinalIgnoreCase);
+            loaded.ColorPresets ??= new List<ColorPreset>();
             Current = loaded;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)

@@ -26,7 +26,7 @@ public sealed class MainViewModel : ViewModelBase
     private bool _isReloading;
     private int _selectedTabIndex;
 
-    // Ordem das abas na janela: Monitores, Catálogo, Pasta local, Configurações
+    // Ordem das abas na janela: Monitores, Catálogo, Pasta local, Cor e brilho, Configurações
     private const int CatalogTabIndex = 1;
     private const int LocalFolderTabIndex = 2;
 
@@ -66,6 +66,8 @@ public sealed class MainViewModel : ViewModelBase
             () => Monitors.Select(m => m.CurrentWallpaperPath).OfType<string>(), autostartService, exitApplication);
         Catalog.SetPurity(Settings.Purity);
         Settings.PurityChanged += (_, _) => Catalog.SetPurity(Settings.Purity);
+
+        Colors = new ColorViewModel(settingsService, Monitors, message => StatusMessage = message);
 
         // Guarda a "thread da interface" para voltar a ela quando o Windows avisar de mudanças
         _uiContext = SynchronizationContext.Current;
@@ -114,6 +116,7 @@ public sealed class MainViewModel : ViewModelBase
                 {
                     Catalog.SetMonitor(value);
                     LocalFolder.SetMonitor(value);
+                    Colors.SetMonitor(value);
                 }
             }
         }
@@ -129,6 +132,9 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>Aba Configurações (chave de API, tipos de conteúdo, downloads).</summary>
     public SettingsViewModel Settings { get; }
+
+    /// <summary>Aba Cor e brilho: ajustes de imagem de cada monitor.</summary>
+    public ColorViewModel Colors { get; }
 
     /// <summary>As apresentações de slides de todos os monitores (o ícone da bandeja consulta e para elas).</summary>
     public SlideshowManager Slideshows => _slideshowManager;
@@ -163,7 +169,7 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Aba aberta: 0 = Monitores, 1 = Catálogo, 2 = Pasta local, 3 = Configurações.</summary>
+    /// <summary>Aba aberta: 0 = Monitores, 1 = Catálogo, 2 = Pasta local, 3 = Cor e brilho, 4 = Configurações.</summary>
     public int SelectedTabIndex
     {
         get => _selectedTabIndex;
@@ -379,6 +385,9 @@ public sealed class MainViewModel : ViewModelBase
         {
             LoadMonitors("Mudança nas telas detectada, lista atualizada");
 
+            // O Windows costuma resetar as cores nessas mudanças, às vezes um instante depois do aviso
+            Colors.ReapplySoon();
+
             // Um monitor que acabou de (re)aparecer pode ter uma apresentação esperando para voltar
             _ = ResumeSlideshowsAsync(TimeSpan.FromSeconds(3));
         }
@@ -432,6 +441,8 @@ public sealed class MainViewModel : ViewModelBase
         // Só agora o catálogo e a pasta local ficam sabendo; se for o mesmo monitor, mantêm os resultados
         Catalog.SetMonitor(SelectedMonitor);
         LocalFolder.SetMonitor(SelectedMonitor);
+        Colors.SetMonitor(SelectedMonitor);
+        Colors.ApplyAll();
     }
 
     private HashSet<string> GetWallpaperApiIds()

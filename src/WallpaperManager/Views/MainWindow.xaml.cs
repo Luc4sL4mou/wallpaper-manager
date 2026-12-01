@@ -19,6 +19,9 @@ public partial class MainWindow : FluentWindow
         // Acompanha o tema do Windows (claro/escuro) e a cor de destaque enquanto o app está aberto
         SystemThemeWatcher.Watch(this);
 
+        // Reconfere a Luz noturna quando a janela volta ao foco
+        Activated += (_, _) => (DataContext as MainViewModel)?.Colors.RefreshWarnings();
+
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is MainViewModel old)
@@ -32,6 +35,14 @@ public partial class MainWindow : FluentWindow
                 vm.Catalog.PropertyChanged += Catalog_PropertyChanged;
             }
         };
+    }
+
+    private void Identify_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+        {
+            IdentifyWindow.ShowFor(vm.Monitors);
+        }
     }
 
     // Página nova no catálogo (lista trocada, não só acrescentada pela rolagem): volta para o topo

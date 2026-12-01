@@ -68,6 +68,14 @@ Mostra e usa **só papéis de parede escuros**, com pouca área muito clara, par
 
 ---
 
+## Cor e brilho por monitor
+
+A aba **Cor e brilho** ajusta brilho, contraste, gama, canais vermelho/verde/azul e temperatura de cor **de cada monitor ou TV separadamente** (antes era o app Monitor Router). Dá para copiar os ajustes entre telas, salvar perfis ("Jogo", "Leitura", "Noite"), trocar de perfil pelo ícone perto do relógio e ver o número de cada tela com **Identificar**.
+
+Os ajustes usam a Gamma Ramp da placa de vídeo. Eles ficam ativos enquanto o app está aberto (inclusive em segundo plano) e **Sair** devolve as cores originais. Com HDR, Luz noturna, f.lux ou painel de cor da NVIDIA/AMD ligados, o efeito pode não aparecer ou conflitar.
+
+---
+
 ## Requisitos
 
 - Windows 10 / 11 (x64)
